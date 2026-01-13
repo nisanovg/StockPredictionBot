@@ -6,3 +6,9 @@ dist
 *.db
 *.db-*
 .DS_Store
+replit.md
+attached_assets/
+logs.csv
+python_scripts/charts/
+__pycache__/
+*.pyc
