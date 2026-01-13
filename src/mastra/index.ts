@@ -9,70 +9,9 @@ import { z } from "zod";
 import { sharedPostgresStorage } from "./storage";
 import { inngest, inngestServe } from "./inngest";
 
-// ======================================================================
-// Option 1: FOR TIME-BASED (CRON) TRIGGERS
-// ======================================================================
-// Call registerCronTrigger() BEFORE the Mastra initialization below.
-//
-// Example:
-//   import { registerCronTrigger } from "../triggers/cronTriggers";
-//   import { myWorkflow } from "./workflows/myWorkflow";
-//
-//   registerCronTrigger({
-//     cronExpression: "0 8 * * *", // Daily at 8 AM
-//     workflow: myWorkflow
-//   });
-//
-// See src/triggers/cronTriggers.ts for details
-// ======================================================================
-// Option 2: FOR WEBHOOK-BASED TRIGGERS
-// ======================================================================
-// Spread trigger registration functions into this apiRoutes array.
-//
-// Pattern:
-//   import { registerYourTrigger } from "../triggers/yourTriggers";
-//   import { myWorkflow } from "./workflows/myWorkflow";
-//   import { inngest } from "./inngest";
-//
-//   ...registerYourTrigger({
-//     triggerType: "your/event.type",
-//     handler: async (mastra, triggerInfo, runId) => {
-//       // Extract what you need from the payload
-//       ...
-//
-//       // Create a run of the workflow unless one was provided
-//       if (!runId) {
-//         runId = (await myWorkflow.createRunAsync()).runId;
-//       }
-//       // Start the workflow
-//       return await inngest.send({
-//         name: `workflow.${myWorkflow.id}`,
-//         data: {
-//           runId,
-//           inputData: {
-//             // Your input data here
-//           },
-//         },
-//       });
-//     }
-//   })
-//
-// Available: src/triggers/slackTriggers.ts, telegramTriggers.ts, exampleConnectorTrigger.ts
-// ======================================================================
-
-// ======================================================================
-// IMPORT YOUR AGENTS AND WORKFLOWS
-// ======================================================================
-// Import your custom agents and workflows here.
-// See src/examples/ directory for complete examples:
-// - src/examples/exampleAgent.ts
-// - src/examples/exampleWorkflow.ts
-// - src/examples/exampleTool.ts
-//
-// Example imports:
-// import { myAgent } from "./agents/myAgent";
-// import { myWorkflow } from "./workflows/myWorkflow";
-// ======================================================================
+import { stockAnalysisAgent } from "./agents/stockAnalysisAgent";
+import { stockAnalysisWorkflow } from "./workflows/stockAnalysisWorkflow";
+import { registerTelegramTrigger } from "../triggers/telegramTriggers";
 
 class ProductionPinoLogger extends MastraLogger {
   protected logger: pino.Logger;
@@ -117,10 +56,8 @@ class ProductionPinoLogger extends MastraLogger {
 
 export const mastra = new Mastra({
   storage: sharedPostgresStorage,
-  // Register your workflows here
-  workflows: {},
-  // Register your agents here
-  agents: {},
+  workflows: { stockAnalysisWorkflow },
+  agents: { stockAnalysisAgent },
   bundler: {
     // A few dependencies are not properly picked up by
     // the bundler if they are not added directly to the
@@ -167,18 +104,50 @@ export const mastra = new Mastra({
       },
     ],
     apiRoutes: [
-      // ======================================================================
-      // Inngest Integration Endpoint
-      // ======================================================================
-      // Integrates Mastra workflows with Inngest for event-driven execution via inngest functions.
       {
         path: "/api/inngest",
         method: "ALL",
         createHandler: async ({ mastra }) => inngestServe({ mastra, inngest }),
       },
 
-      // Add webhook triggers here (see Option 2 above)
-      // Example: ...registerSlackTrigger({ ... })
+      ...registerTelegramTrigger({
+        triggerType: "telegram/message",
+        handler: async (mastra, triggerInfo) => {
+          const logger = mastra.getLogger();
+          logger?.info("📱 [Telegram Trigger] Received message", {
+            userName: triggerInfo.params.userName,
+            message: triggerInfo.params.message,
+          });
+
+          const chatId = triggerInfo.payload.message?.chat?.id?.toString();
+          const userId = triggerInfo.params.userName || triggerInfo.payload.message?.from?.id?.toString() || "unknown";
+          const threadId = `telegram-${chatId}`;
+
+          if (!chatId) {
+            logger?.error("❌ [Telegram Trigger] No chat ID found in payload");
+            return;
+          }
+
+          const run = await stockAnalysisWorkflow.createRunAsync();
+          logger?.info("🚀 [Telegram Trigger] Starting workflow", {
+            runId: run?.runId,
+            chatId,
+          });
+
+          await inngest.send({
+            name: `workflow.${stockAnalysisWorkflow.id}`,
+            data: {
+              runId: run?.runId,
+              inputData: {
+                message: triggerInfo.params.message,
+                chatId: chatId,
+                userId: userId,
+                threadId: threadId,
+              },
+            },
+          });
+        },
+      }),
     ],
   },
   logger:

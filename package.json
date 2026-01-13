@@ -34,6 +34,7 @@
     "dotenv": "^17.2.0",
     "drizzle-zod": "^0.8.3",
     "exa-js": "^1.8.17",
+    "form-data": "^4.0.5",
     "inngest": "^3.40.2",
     "inngest-cli": "^1.11.5",
     "openai": "^6.16.0",

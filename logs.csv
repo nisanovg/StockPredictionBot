@@ -1,0 +1,2 @@
+user_id,timestamp,ticker,amount,selected_model,mape,profit
+user,2026-01-13T03:33:46.309629,AAPL,1000.0,LSTM,1.47,0.00
