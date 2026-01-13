@@ -11,7 +11,7 @@ import { inngest, inngestServe } from "./inngest";
 
 import { stockAnalysisAgent } from "./agents/stockAnalysisAgent";
 import { stockAnalysisWorkflow } from "./workflows/stockAnalysisWorkflow";
-import { registerTelegramTrigger } from "../triggers/telegramTriggers";
+import { registerTelegramTrigger, registerTelegramWebhookSetup } from "../triggers/telegramTriggers";
 
 class ProductionPinoLogger extends MastraLogger {
   protected logger: pino.Logger;
@@ -109,6 +109,8 @@ export const mastra = new Mastra({
         method: "ALL",
         createHandler: async ({ mastra }) => inngestServe({ mastra, inngest }),
       },
+
+      ...registerTelegramWebhookSetup(),
 
       ...registerTelegramTrigger({
         triggerType: "telegram/message",
