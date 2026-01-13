@@ -1,3 +1,5 @@
 user_id,timestamp,ticker,amount,selected_model,mape,profit
 user,2026-01-13T03:33:46.309629,AAPL,1000.0,LSTM,1.47,0.00
 user,2026-01-13T03:48:19.512149,AAPL,1000.0,LSTM,1.12,0.00
+user,2026-01-13T03:52:05.169922,GOOGL,121.0,Random Forest,1.94,0.94
+user,2026-01-13T03:55:10.786568,TSLA,200.0,Random Forest,3.00,3.24
