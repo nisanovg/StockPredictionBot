@@ -7,6 +7,7 @@ dist
 *.db-*
 .DS_Store
 replit.md
+.replit_integration_files/
 attached_assets/
 logs.csv
 python_scripts/charts/
